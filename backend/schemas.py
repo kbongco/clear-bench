@@ -218,3 +218,17 @@ class CurrentUser(BaseModel):
     role: Literal["scientist", "labtech"]
     id: int
     name: str
+
+
+class CertificateOut(BaseModel):
+    id: int
+    sample_id: int
+    number: str
+    revision: int
+    status: str
+    issued_at: datetime
+    issued_by_id: int
+    reason: Optional[str] = None
+    snapshot: dict
+
+    model_config = {"from_attributes": True}
