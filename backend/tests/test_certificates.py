@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from main import app
 from models import AuditEvent, Certificate, LabTech, Sample, Scientist
 
 # Helpers
@@ -191,3 +192,90 @@ def test_issued_by_id_comes_from_logged_in_user(client, db, sample_data, login_a
     assert response.status_code == 200
     certificate = db.query(Certificate).filter(Certificate.sample_id == sample.id).one()
     assert certificate.issued_by_id == lab_tech.id
+
+
+# Reading certificates
+
+
+def fetch_certificate(client, certificate_id):
+    return client.get(f"/certificates/{certificate_id}")
+
+
+def test_issuer_can_read_issued_certificate(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    issue_response = issue_certificate(client, sample.id)
+    assert issue_response.status_code == 200
+    issued_data = issue_response.json()
+
+    response = fetch_certificate(client, issued_data["id"])
+
+    assert response.status_code == 200
+    assert response.json()["number"] == issued_data["number"]
+    assert response.json()["snapshot"] == issued_data["snapshot"]
+
+
+def test_scientist_can_read_certificate(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    issue_response = issue_certificate(client, sample.id)
+    assert issue_response.status_code == 200
+    certificate_id = issue_response.json()["id"]
+
+    # Switch from Sarah (lab tech) to Alice (scientist)
+    login_as(alice(db))
+
+    response = fetch_certificate(client, certificate_id)
+
+    assert response.status_code == 200
+    assert response.json()["number"] == issue_response.json()["number"]
+    assert response.json()["snapshot"] == issue_response.json()["snapshot"]
+
+
+def test_logged_out_user_cannot_read_certificate(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    issue_response = issue_certificate(client, sample.id)
+    assert issue_response.status_code == 200
+    certificate_id = issue_response.json()["id"]
+
+    # Remove the login override
+    app.dependency_overrides.clear()
+
+    response = fetch_certificate(client, certificate_id)
+
+    assert response.status_code == 401
+
+
+def test_unknown_certificate_returns_404(client, db, sample_data, login_as):
+    login_as(sarah(db))
+
+    response = fetch_certificate(client, 999999)
+
+    assert response.status_code == 404
+
+
+def test_sample_detail_lists_issued_certificate(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    # Before issuing: no certificates
+    before_response = client.get(f"/samples/{sample.id}")
+    assert before_response.status_code == 200
+    assert before_response.json()["certificates"] == []
+
+    issue_response = issue_certificate(client, sample.id)
+    assert issue_response.status_code == 200
+    issued_data = issue_response.json()
+
+    # After issuing: the certificate appears in the sample detail
+    after_response = client.get(f"/samples/{sample.id}")
+    assert after_response.status_code == 200
+    certificates = after_response.json()["certificates"]
+
+    assert len(certificates) == 1
+    assert certificates[0]["number"] == issued_data["number"]
+    assert certificates[0]["status"] == "issued"
