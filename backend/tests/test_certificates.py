@@ -33,6 +33,17 @@ def issue_certificate(client, sample_id):
     return client.post(f"/samples/{sample_id}/certificates")
 
 
+def fetch_certificate(client, certificate_id):
+    return client.get(f"/certificates/{certificate_id}")
+
+
+def reissue_certificate(client, certificate_id, reason="Corrected test results"):
+    return client.post(
+        f"/certificates/{certificate_id}/reissue",
+        json={"reason": reason},
+    )
+
+
 def certificate_count(db):
     return db.query(Certificate).count()
 
@@ -197,10 +208,6 @@ def test_issued_by_id_comes_from_logged_in_user(client, db, sample_data, login_a
 # Reading certificates
 
 
-def fetch_certificate(client, certificate_id):
-    return client.get(f"/certificates/{certificate_id}")
-
-
 def test_issuer_can_read_issued_certificate(client, db, sample_data, login_as):
     sample = make_completed(db)
     login_as(sarah(db))
@@ -279,3 +286,184 @@ def test_sample_detail_lists_issued_certificate(client, db, sample_data, login_a
     assert len(certificates) == 1
     assert certificates[0]["number"] == issued_data["number"]
     assert certificates[0]["status"] == "issued"
+
+
+# Reissue certificates
+
+
+def test_reissue_creates_revision_1(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    first_response = issue_certificate(client, sample.id)
+    assert first_response.status_code == 200
+    r0_id = first_response.json()["id"]
+
+    response = reissue_certificate(client, r0_id, reason="Corrected test results")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["number"].endswith("-R1")
+    assert data["revision"] == 1
+    assert data["status"] == "issued"
+    assert data["reason"] == "Corrected test results"
+
+
+def test_reissue_supersedes_old_certificate_without_changing_snapshot(
+    client, db, sample_data, login_as
+):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    first_response = issue_certificate(client, sample.id)
+    assert first_response.status_code == 200
+    r0_data = first_response.json()
+    r0_id = r0_data["id"]
+    original_snapshot = r0_data["snapshot"]
+
+    response = reissue_certificate(client, r0_id)
+    assert response.status_code == 200
+
+    old_response = fetch_certificate(client, r0_id)
+
+    assert old_response.status_code == 200
+    assert old_response.json()["status"] == "superseded"
+    assert old_response.json()["snapshot"] == original_snapshot
+
+
+def test_sample_has_exactly_one_issued_certificate_after_reissue(
+    client, db, sample_data, login_as
+):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    first_response = issue_certificate(client, sample.id)
+    assert first_response.status_code == 200
+
+    response = reissue_certificate(client, first_response.json()["id"])
+    assert response.status_code == 200
+
+    detail_response = client.get(f"/samples/{sample.id}")
+    assert detail_response.status_code == 200
+    certificates = detail_response.json()["certificates"]
+
+    assert len(certificates) == 2
+    assert sum(certificate["status"] == "issued" for certificate in certificates) == 1
+
+
+@pytest.mark.parametrize("payload", [{}, {"reason": ""}, {"reason": "   "}])
+def test_reissue_requires_a_reason(client, db, sample_data, login_as, payload):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    first_response = issue_certificate(client, sample.id)
+    assert first_response.status_code == 200
+    r0_id = first_response.json()["id"]
+
+    response = client.post(f"/certificates/{r0_id}/reissue", json=payload)
+
+    assert response.status_code == 422
+
+    # The original certificate should remain the only issued certificate.
+    certificates = db.query(Certificate).filter(Certificate.sample_id == sample.id).all()
+    assert len(certificates) == 1
+    assert certificates[0].status == "issued"
+
+
+def test_cannot_reissue_an_already_superseded_certificate(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    first_response = issue_certificate(client, sample.id)
+    assert first_response.status_code == 200
+    r0_id = first_response.json()["id"]
+
+    first_reissue = reissue_certificate(client, r0_id)
+    assert first_reissue.status_code == 200
+
+    second_reissue = reissue_certificate(client, r0_id)
+
+    assert second_reissue.status_code == 409
+
+
+def test_scientist_cannot_reissue_certificate(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    first_response = issue_certificate(client, sample.id)
+    assert first_response.status_code == 200
+    r0_id = first_response.json()["id"]
+
+    # Switch from Sarah (lab tech) to Alice (scientist)
+    login_as(alice(db))
+
+    response = reissue_certificate(client, r0_id)
+
+    assert response.status_code == 403
+
+
+def test_reissue_unknown_certificate_returns_404(client, db, sample_data, login_as):
+    login_as(sarah(db))
+
+    response = reissue_certificate(client, 999999)
+
+    assert response.status_code == 404
+
+
+def test_reissue_writes_audit_event(client, db, sample_data, login_as):
+    sample = make_completed(db)
+    login_as(sarah(db))
+
+    first_response = issue_certificate(client, sample.id)
+    assert first_response.status_code == 200
+    r0_number = first_response.json()["number"]
+    r0_id = first_response.json()["id"]
+    reason = "Corrected test results"
+
+    response = reissue_certificate(client, r0_id, reason=reason)
+    assert response.status_code == 200
+    r1_number = response.json()["number"]
+
+    event = (
+        db.query(AuditEvent)
+        .filter(AuditEvent.sample_id == sample.id)
+        .order_by(AuditEvent.id.desc())
+        .first()
+    )
+
+    assert event is not None
+    assert event.action == "certificate_reissued"
+    assert r0_number in event.note
+    assert r1_number in event.note
+    assert reason in event.note
+
+
+def test_issued_certificate_snapshot_does_not_change_when_sample_is_edited(
+    client, db, sample_data, login_as
+):
+    sample = make_completed(db, out_of_spec=False)
+    sample.storage_instructions = "Original storage instructions"
+    db.commit()
+    login_as(sarah(db))
+
+    issue_response = issue_certificate(client, sample.id)
+    assert issue_response.status_code == 200
+    issued_data = issue_response.json()
+    certificate_id = issued_data["id"]
+    original_snapshot = issued_data["snapshot"]
+
+    assert original_snapshot["sample"]["storage_instructions"] == "Original storage instructions"
+    assert original_snapshot["conclusion"] == "Conforms"
+
+    # Change the sample AFTER issuing the certificate.
+    sample.storage_instructions = "Changed later"
+    sample.out_of_spec = True
+    db.commit()
+
+    response = fetch_certificate(client, certificate_id)
+
+    assert response.status_code == 200
+    snapshot = response.json()["snapshot"]
+    assert snapshot["sample"]["storage_instructions"] == "Original storage instructions"
+    assert snapshot["conclusion"] == "Conforms"
+    assert snapshot == original_snapshot
