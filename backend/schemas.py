@@ -68,6 +68,16 @@ class SampleCreateResponse(BaseModel):
     sample: Sample
 
 
+class CertificateSummary(BaseModel):
+    id: int
+    number: str
+    revision: int
+    status: str
+    issued_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class SampleStatus(str, Enum):
     pending = "pending"
     in_progress = "in_progress"
@@ -173,6 +183,7 @@ class SampleDetail(SampleWithOwner):
     lab_tech: Optional[LabTech] = None
     results: List[Result] = Field(default_factory=list)
     events: List[AuditEvent] = Field(default_factory=list)
+    certificates: List[CertificateSummary] = []
 
 
 class RejectSample(BaseModel):
