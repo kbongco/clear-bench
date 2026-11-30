@@ -331,9 +331,7 @@ def test_reissue_supersedes_old_certificate_without_changing_snapshot(
     assert old_response.json()["snapshot"] == original_snapshot
 
 
-def test_sample_has_exactly_one_issued_certificate_after_reissue(
-    client, db, sample_data, login_as
-):
+def test_sample_has_exactly_one_issued_certificate_after_reissue(client, db, sample_data, login_as):
     sample = make_completed(db)
     login_as(sarah(db))
 
