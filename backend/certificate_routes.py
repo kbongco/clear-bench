@@ -89,6 +89,7 @@ def get_certificate(
         raise HTTPException(status_code=404, detail="Certificate not found")
     return certificate
 
+
 @router.post("/certificates/{certificate_id}/reissue", response_model=CertificateOut)
 def reissue_certificate(
     certificate_id: int,
@@ -106,7 +107,7 @@ def reissue_certificate(
     if not reason:
         raise HTTPException(status_code=422, detail="A reason is required to reissue")
 
-    base = old.number.rsplit("-R", 1)[0]          # "COA-2026-0001-R0" → "COA-2026-0001"
+    base = old.number.rsplit("-R", 1)[0]  # "COA-2026-0001-R0" → "COA-2026-0001"
     revision = old.revision + 1
     lab_tech = user.lab_tech
 

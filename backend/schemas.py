@@ -243,5 +243,7 @@ class CertificateOut(BaseModel):
     snapshot: dict
 
     model_config = {"from_attributes": True}
+
+
 class ReissueRequest(BaseModel):
     reason: str = Field(min_length=1)
