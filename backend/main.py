@@ -132,6 +132,12 @@ def api_create_sample(
     db: Session = Depends(get_db),
     user: models.User = Depends(require_role("scientist")),
 ):
+    if (
+        sample.manufacture_date
+        and sample.expiry_date
+        and sample.expiry_date < sample.manufacture_date
+    ):
+        raise HTTPException(status_code=422, detail="Expiry date must be after manufacture date")
     scientist = user.scientist
     new_sample = models.Sample(
         name=sample.name,
@@ -158,6 +164,9 @@ def api_create_sample(
         from_status=None,
         to_status="pending",
         note=None,
+        manufacture_date=sample.manufacture_date,
+        expiry_date=sample.expiry_date,
+        storage_instructions=sample.storage_instructions,
     )
     db.commit()
     db.refresh(new_sample)
