@@ -42,6 +42,9 @@ export default function SampleDetailView({
     { label: "Due", value: sample.due_date },
     { label: "Duration", value: sample.test_duration },
     { label: "Bottles", value: sample.totalBottles },
+    { label: "Manufacture date", value: sample.manufacture_date },
+    { label: "Expiration Date", value: sample.expiry_date },
+    { label: "Storage Instructions", value: sample.storage_instructions },
     {
       label: "Storage",
       value: sample.temperature.map((temp) => formatConditions(temp)).join(", "),
