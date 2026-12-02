@@ -149,6 +149,9 @@ def api_create_sample(
         temperature=sample.temperature,
         test_types=sample.test_types,
         notes=sample.notes,
+        manufacture_date=sample.manufacture_date,
+        expiry_date=sample.expiry_date,
+        storage_instructions=sample.storage_instructions,
         test_status="pending",
         due_date=calculate_due_date(sample.test_start, sample.test_duration),
         lab_tech_id=None,
@@ -164,9 +167,6 @@ def api_create_sample(
         from_status=None,
         to_status="pending",
         note=None,
-        manufacture_date=sample.manufacture_date,
-        expiry_date=sample.expiry_date,
-        storage_instructions=sample.storage_instructions,
     )
     db.commit()
     db.refresh(new_sample)
