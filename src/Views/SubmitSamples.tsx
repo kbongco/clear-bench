@@ -27,9 +27,9 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
     sampleType: "",
     totalSamples: "",
     testingSheet: null,
-    manufacture_date: "",
-    expiry_date: "",
-    storage_instructions: "",
+    manufactureDate: "",
+    expiryDate: "",
+    storageInstructions: "",
     testDuration: "" as TestDuration | "",
     startDate: formattedToday,
     notes: "",
@@ -47,6 +47,7 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
     sampleType: "",
     testTypes: "",
     sampleConditions: "",
+    expiryDate: "",
   });
 
   const testDuration = [
@@ -68,6 +69,7 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
       sampleType: "",
       testTypes: "",
       sampleConditions: "",
+      expiryDate: "",
     };
 
     if (!formData.sampleName.trim()) {
@@ -94,6 +96,14 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
 
     if (conditions.length === 0) {
       newErrors.sampleConditions = "Select at least one condition.";
+    }
+
+    if (
+      formData.manufactureDate &&
+      formData.expiryDate &&
+      formData.expiryDate < formData.manufactureDate
+    ) {
+      newErrors.expiryDate = "Expiry date must be after manufacture date.";
     }
 
     setErrors(newErrors);
@@ -124,6 +134,9 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
         test_duration: formData.testDuration || undefined,
         test_start: formData.startDate,
         notes: formData.notes,
+        manufacture_date: formData.manufactureDate || undefined,
+        expiry_date: formData.expiryDate || undefined,
+        storage_instructions: formData.storageInstructions.trim() || undefined,
         temperature: formData.sampleConditions.filter((value) => value !== ALL_CONDITIONS),
       };
 
@@ -138,6 +151,7 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
         sampleType: "",
         testTypes: "",
         sampleConditions: "",
+        expiryDate: "",
       });
 
       setToast({
@@ -243,6 +257,25 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
           error={errors.startDate}
         />
 
+        <Input
+          id="manufacture-date"
+          label="Manufacture Date"
+          type="date"
+          value={formData.manufactureDate}
+          onChange={(e) => setFormData({ ...formData, manufactureDate: e.target.value })}
+          name="manufactureDate"
+        />
+
+        <Input
+          id="expiry-date"
+          label="Expiry Date"
+          type="date"
+          value={formData.expiryDate}
+          onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
+          name="expiryDate"
+          error={errors.expiryDate}
+        />
+
         <CheckboxGroup
           labelTitle="Sample Conditions"
           options={storageConditions}
@@ -290,6 +323,14 @@ export default function SubmitSamples({ scientist }: { scientist: ScientistSumma
           onChange={(e) => setFormData({ ...formData, sampleType: e.target.value })}
           name="sampleType"
           error={errors.sampleType}
+        />
+
+        <TextArea
+          id="storage-instructions"
+          label="Storage Instructions"
+          name="storageInstructions"
+          value={formData.storageInstructions}
+          onChange={(e) => setFormData({ ...formData, storageInstructions: e.target.value })}
         />
 
         <TextArea
