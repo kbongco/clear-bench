@@ -42,6 +42,9 @@ class NewSample(BaseModel):
     totalBottles: int = 1
     temperature: List[str] = Field(default_factory=list)
     notes: Optional[str] = None
+    manufacture_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    storage_instructions: Optional[str] = None
 
 
 class Sample(BaseModel):
@@ -59,6 +62,9 @@ class Sample(BaseModel):
     totalBottles: int = 1
     temperature: List[str] = Field(default_factory=list)  # ✅ JSON list
     notes: Optional[str] = None
+    manufacture_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    storage_instructions: Optional[str] = None
 
     model_config = {"from_attributes": True}
 
