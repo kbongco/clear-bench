@@ -82,7 +82,6 @@ it("re-enables the button after a submission failure", async () => {
 
 it("re-enables the button after a successful submission", async () => {
   const user = userEvent.setup();
-  mockedCreateSample.mockReturnValue(new Promise(() => {}));
 
   mockedCreateSample.mockResolvedValue({
     message: "Sample created successfully",
@@ -106,7 +105,6 @@ it("re-enables the button after a successful submission", async () => {
 
 it("does not submit an invalid form", async () => {
   const user = userEvent.setup();
-  mockedCreateSample.mockReturnValue(new Promise(() => {}));
 
   renderForm();
 
