@@ -6,7 +6,7 @@ import type { Certificate } from "../types/Certificates/certificates";
 
 export default function CertificateView({ certificate }: { certificate: Certificate }) {
   const { sample, testing, results, conclusion, quality_statement } = certificate.snapshot;
-  const superseded = certificate.status === "issued";
+  const superseded = certificate.status === "superseded";
   const conforms = conclusion === "Conforms";
 
   const productItems = [

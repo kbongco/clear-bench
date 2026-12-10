@@ -42,10 +42,10 @@ function App() {
           </Route>
           <Route path="/view-samples" element={<AllSamplesContainer />} />
           <Route path="/specs" element={<SpecsViewContainer />} />
-          <Route element={<RequireAuth />}>
-            <Route path="/certificates/:id" element={<CertificateContainer />} />
-          </Route>
         </Route>
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/certificates/:id" element={<CertificateContainer />} />
       </Route>
     </Routes>
   );
