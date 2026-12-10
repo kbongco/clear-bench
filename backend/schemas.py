@@ -42,6 +42,9 @@ class NewSample(BaseModel):
     totalBottles: int = 1
     temperature: List[str] = Field(default_factory=list)
     notes: Optional[str] = None
+    manufacture_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    storage_instructions: Optional[str] = None
 
 
 class Sample(BaseModel):
@@ -59,6 +62,9 @@ class Sample(BaseModel):
     totalBottles: int = 1
     temperature: List[str] = Field(default_factory=list)  # ✅ JSON list
     notes: Optional[str] = None
+    manufacture_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    storage_instructions: Optional[str] = None
 
     model_config = {"from_attributes": True}
 
@@ -66,6 +72,16 @@ class Sample(BaseModel):
 class SampleCreateResponse(BaseModel):
     message: str
     sample: Sample
+
+
+class CertificateSummary(BaseModel):
+    id: int
+    number: str
+    revision: int
+    status: str
+    issued_at: datetime
+
+    model_config = {"from_attributes": True}
 
 
 class SampleStatus(str, Enum):
@@ -173,6 +189,7 @@ class SampleDetail(SampleWithOwner):
     lab_tech: Optional[LabTech] = None
     results: List[Result] = Field(default_factory=list)
     events: List[AuditEvent] = Field(default_factory=list)
+    certificates: List[CertificateSummary] = []
 
 
 class RejectSample(BaseModel):
@@ -218,3 +235,21 @@ class CurrentUser(BaseModel):
     role: Literal["scientist", "labtech"]
     id: int
     name: str
+
+
+class CertificateOut(BaseModel):
+    id: int
+    sample_id: int
+    number: str
+    revision: int
+    status: str
+    issued_at: datetime
+    issued_by_id: int
+    reason: Optional[str] = None
+    snapshot: dict
+
+    model_config = {"from_attributes": True}
+
+
+class ReissueRequest(BaseModel):
+    reason: str = Field(min_length=1)

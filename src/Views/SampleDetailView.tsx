@@ -18,6 +18,7 @@ import EnterResultsForm from "../Components/EnterResultsForm/EnterResultsForm";
 import formatTestType from "../utils/formatTestType";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import formatConditions from "../utils/formatConditions";
+import CertificatePanel from "../Components/CertificatePanel/CertificatePanel";
 
 export default function SampleDetailView({
   sample,
@@ -42,6 +43,9 @@ export default function SampleDetailView({
     { label: "Due", value: sample.due_date },
     { label: "Duration", value: sample.test_duration },
     { label: "Bottles", value: sample.totalBottles },
+    { label: "Manufacture date", value: sample.manufacture_date },
+    { label: "Expiration Date", value: sample.expiry_date },
+    { label: "Storage Instructions", value: sample.storage_instructions },
     {
       label: "Storage",
       value: sample.temperature.map((temp) => formatConditions(temp)).join(", "),
@@ -148,6 +152,11 @@ export default function SampleDetailView({
             ) : (
               <SpecsList items={specs} />
             )}
+          </Panel>
+        </TabLayout>
+        <TabLayout title="Certificate">
+          <Panel title="Certificate of Analysis">
+            <CertificatePanel sample={sample} onSaved={onSaved} />
           </Panel>
         </TabLayout>
         <TabLayout title="History">
