@@ -1,3 +1,4 @@
+import type { CertificateSummary } from "../Certificates/certificates";
 import type { SampleWithOwner } from "../Samples/sample";
 
 export interface TestResult {
@@ -60,4 +61,11 @@ export interface AuditEvent {
   to_status: string | null;
   note: string | null;
   created_at: string;
+}
+
+export interface SampleDetail extends SampleWithOwner {
+  lab_tech: LabTechSummary | null;
+  results: Result[];
+  events: AuditEvent[];
+  certificates: CertificateSummary[];
 }
