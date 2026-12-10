@@ -18,6 +18,7 @@ import EnterResultsForm from "../Components/EnterResultsForm/EnterResultsForm";
 import formatTestType from "../utils/formatTestType";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import formatConditions from "../utils/formatConditions";
+import CertificatePanel from "../Components/CertificatePanel/CertificatePanel";
 
 export default function SampleDetailView({
   sample,
@@ -151,6 +152,11 @@ export default function SampleDetailView({
             ) : (
               <SpecsList items={specs} />
             )}
+          </Panel>
+        </TabLayout>
+        <TabLayout title="Certificate">
+          <Panel title="Certificate of Analysis">
+            <CertificatePanel sample={sample} onSaved={onSaved} />
           </Panel>
         </TabLayout>
         <TabLayout title="History">

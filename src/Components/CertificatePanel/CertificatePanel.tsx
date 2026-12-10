@@ -70,7 +70,10 @@ export default function CertificatePanel({
           {certificates.map((c) => (
             <li key={c.id} className="flex items-center justify-between py-3">
               <div>
-                <Link to={`/certificates/${c.id}`} className="font-medium text-blue-600 hover:underline">
+                <Link
+                  to={`/certificates/${c.id}`}
+                  className="font-medium text-blue-600 hover:underline"
+                >
                   {c.number}
                 </Link>
                 <p className="text-sm text-gray-500">Issued {c.issued_at.slice(0, 10)}</p>
