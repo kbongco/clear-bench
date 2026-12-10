@@ -45,12 +45,6 @@ export interface LabTechSummary {
   name: string;
 }
 
-export interface SampleDetail extends SampleWithOwner {
-  lab_tech: LabTechSummary | null;
-  results: Result[];
-  events: AuditEvent[];
-}
-
 export interface AuditEvent {
   id: number;
   action: string;
