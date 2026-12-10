@@ -13,6 +13,7 @@ import RequireAuth from "./Layout/NavBar/RequireAuth";
 import AppLayout from "./Layout/NavBar/AppLayout";
 import NotFound from "./Views/NotFound";
 import RequireRole from "./Layout/NavBar/RequireRole";
+import CertificateContainer from "./Containers/CertificateContainer";
 
 function App() {
   const status = useCurrentUserStore((state) => state.status);
@@ -41,6 +42,9 @@ function App() {
           </Route>
           <Route path="/view-samples" element={<AllSamplesContainer />} />
           <Route path="/specs" element={<SpecsViewContainer />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/certificates/:id" element={<CertificateContainer />} />
+          </Route>
         </Route>
       </Route>
     </Routes>
