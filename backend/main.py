@@ -10,6 +10,7 @@ import crud
 import models
 from auth_routes import get_current_user, require_role
 from auth_routes import router as auth_router
+from certificate_routes import router as certificate_router
 from database import get_db
 from schemas import (
     AllSamplesResponse,
@@ -30,6 +31,7 @@ from utils.spec import check_value
 
 app = FastAPI()
 app.include_router(auth_router)
+app.include_router(certificate_router)
 
 
 origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
@@ -130,6 +132,12 @@ def api_create_sample(
     db: Session = Depends(get_db),
     user: models.User = Depends(require_role("scientist")),
 ):
+    if (
+        sample.manufacture_date
+        and sample.expiry_date
+        and sample.expiry_date < sample.manufacture_date
+    ):
+        raise HTTPException(status_code=422, detail="Expiry date must be after manufacture date")
     scientist = user.scientist
     new_sample = models.Sample(
         name=sample.name,
@@ -141,6 +149,9 @@ def api_create_sample(
         temperature=sample.temperature,
         test_types=sample.test_types,
         notes=sample.notes,
+        manufacture_date=sample.manufacture_date,
+        expiry_date=sample.expiry_date,
+        storage_instructions=sample.storage_instructions,
         test_status="pending",
         due_date=calculate_due_date(sample.test_start, sample.test_duration),
         lab_tech_id=None,

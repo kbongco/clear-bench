@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { waitFor, cleanup, render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -114,4 +114,73 @@ it("does not submit an invalid form", async () => {
 
   expect(mockedCreateSample).not.toHaveBeenCalled();
   expect(submitButton().disabled).toBe(false);
+});
+
+it("sends CoA fields when filled in and trims storage instructions", async () => {
+  const user = userEvent.setup();
+  mockedCreateSample.mockReturnValue(new Promise(() => {}));
+
+  renderForm();
+
+  await fillValidForm(user);
+
+  await user.type(screen.getByLabelText(/manufacture date/i), "2026-09-01");
+
+  await user.type(screen.getByLabelText(/expiry date/i), "2027-09-01");
+
+  await user.type(
+    screen.getByLabelText(/storage instructions/i),
+    "  Store in a cool, dry place.  ",
+  );
+
+  await user.click(submitButton());
+
+  await waitFor(() => {
+    expect(mockedCreateSample).toHaveBeenCalledWith(
+      expect.objectContaining({
+        manufacture_date: "2026-09-01",
+        expiry_date: "2027-09-01",
+        storage_instructions: "Store in a cool, dry place.",
+      }),
+    );
+  });
+});
+
+it("sends undefined for blank CoA fields", async () => {
+  const user = userEvent.setup();
+  mockedCreateSample.mockReturnValue(new Promise(() => {}));
+
+  renderForm();
+
+  await fillValidForm(user);
+
+  await user.click(submitButton());
+
+  await waitFor(() => {
+    expect(mockedCreateSample).toHaveBeenCalledWith(
+      expect.objectContaining({
+        manufacture_date: undefined,
+        expiry_date: undefined,
+        storage_instructions: undefined,
+      }),
+    );
+  });
+});
+
+it("blocks submission when expiry date is before manufacture date", async () => {
+  const user = userEvent.setup();
+
+  renderForm();
+
+  await fillValidForm(user);
+
+  await user.type(screen.getByLabelText(/manufacture date/i), "2027-09-01");
+
+  await user.type(screen.getByLabelText(/expiry date/i), "2026-09-01");
+
+  await user.click(submitButton());
+
+  expect(await screen.findByText("Expiry date must be after manufacture date."));
+
+  expect(mockedCreateSample).not.toHaveBeenCalled();
 });
