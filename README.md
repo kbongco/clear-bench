@@ -6,7 +6,7 @@ _Modern sample tracking for laboratory teams — built for visibility, accountab
 
 ![ClearBench home page](docs/screenshots/home.png)
 
-ClearBench replaces the spreadsheets labs use to track test samples. Scientists submit samples, lab techs approve or reject them and record results against product specs, and every step lands in an audit trail, so everyone can see who did what and when.
+ClearBench replaces the spreadsheets labs use to track test samples. Scientists submit samples, lab techs approve or reject them, record results against product specs and issue a certificate of analysis when testing is done. Every step lands in an audit trail, so everyone can see who did what and when.
 
 > **Heads up:** the demo's API runs on a free server that sleeps when idle. The first load can take up to a minute — after that it's quick.
 
@@ -39,6 +39,7 @@ Open the [live demo](https://clear-bench.vercel.app/) and click **Try as a scien
 2. **Log out** (bottom of the sidebar, behind ☰ on a phone) and **try as a lab tech** (Sarah Lin): open **Approve Samples** and approve it.
 3. **Open the sample**, go to the **Results** tab, and enter results for each test and storage condition.
 4. Check the **History** tab: every step is recorded under the person who was logged in.
+5. **Issue a certificate:** open any **Completed** sample as Sarah, go to the **Certificate** tab and click **Issue certificate**. Click the certificate number to open the printable CoA.
 
 ---
 
@@ -47,6 +48,7 @@ Open the [live demo](https://clear-bench.vercel.app/) and click **Try as a scien
 ### 🔬 Scientists
 
 - Submit samples with test types, storage conditions and test duration (due date calculated automatically)
+- Record a manufacture date, expiry date and storage instructions, which appear on the sample's certificate
 - A home page with counts by status and a "Needs attention" list (out-of-spec and soonest-due samples)
 - Search and filter their team's samples
 - See each sample's details, results and full history
@@ -57,11 +59,13 @@ Open the [live demo](https://clear-bench.vercel.app/) and click **Try as a scien
 - Enter results per test and storage condition, checked against product specs, with pass/fail for visual and sensory tests
 - Results are flagged **out of spec** automatically
 - View all samples across teams and every product's spec limits
+- **Issue a certificate of analysis** for a completed sample, numbered `COA-YYYY-NNNN-R0`
 
 ### 🧾 For everyone
 
 - **Real accounts:** log in as a scientist or a lab tech; each role sees only the actions it's allowed to take
 - An **audit trail** on every sample: submitted, approved or rejected, results entered — who, when, and why. "Who" always comes from the login, never from the browser.
+- **Certificates of analysis:** a printable page for every issued certificate, frozen at the moment it was issued. Later edits to the sample never change it, and old revisions are clearly marked **superseded**.
 - Works on phones: a menu drawer, scrolling tabs, and layouts checked at 375px
 
 ---
@@ -104,6 +108,7 @@ The frontend uses a **container / view** split: containers fetch data and handle
 ## 🧠 Engineering highlights
 
 - **The server decides who you are.** Logging in sets an `httpOnly`, `Secure`, `SameSite=Lax` cookie holding a signed token that JavaScript can't read. Every endpoint checks it: no login → 401, wrong role → 403. Request bodies no longer carry a `scientist_id` or `lab_tech_id`, so nobody can act as someone else by editing a request — and a test suite proves it, end to end through the real login.
+- **Certificates are frozen snapshots.** Issuing a CoA stores the exact JSON it's printed from: sample details, results, spec limits and the conclusion. The certificate page renders only that snapshot, never the live sample, and a test edits the sample after issuing to prove the certificate doesn't change. Revisions get their own number (`-R1`, `-R2`) and the old one is marked superseded instead of being overwritten.
 - **Spec limits are snapshotted onto each result.** If a product's spec changes later, past results still show the limits they were judged against — important for audits.
 - **Status changes and their audit events are saved in one transaction.** A sample can't change status without its history entry, and vice versa.
 - **Results entry validates everything before writing anything:** the sample's status, every test and condition present, numeric vs pass/fail values — then saves results, out-of-spec flags and the audit event together.
@@ -176,7 +181,7 @@ I used [Claude](https://claude.ai) as a pair-programming partner on this project
 - Planned each feature with me: options, trade-offs and a checklist, before any code.
 - Reviewed every push: ran the type checks, linters and tests, and checked the UI in a real browser at phone and desktop widths.
 - Explained concepts when I was stuck, usually with hints and blanks to fill in, not finished code.
-- Wrote code when I asked for boilerplate or was really stuck: demo seed data, the CI workflow, deployment settings, a few complete files, and a first draft of this README. Every time, I asked for an explanation of how it worked and why, then reviewed and adjusted it before it went in.
+- Wrote code when I asked for boilerplate or was really stuck: demo seed data, the CI workflow, deployment settings, a few complete files and test files, and a first draft of this README. Every time, I asked for an explanation of how it worked and why, then reviewed and adjusted it before it went in.
 
 **How I kept it honest:**
 
@@ -187,9 +192,9 @@ I used [Claude](https://claude.ai) as a pair-programming partner on this project
 
 ## 📍 Status and what's next
 
-ClearBench is a **live MVP** with real login (v1). Coming next:
+ClearBench is a **live MVP** with real login and certificates of analysis (v1.2). Coming next:
 
-- **Certificate of analysis reports** for a sample's results
+- **Reissuing certificates from the app**, with a required reason for every revision (the API already supports it)
 - **Editable specs**, notifications, and manager dashboards
 
 See the in-app [What's next](https://clear-bench.vercel.app/whats-next) page, and the [open issues](https://github.com/kbongco/clear-bench/issues) for bugs and polish in progress.
