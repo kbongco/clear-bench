@@ -61,6 +61,9 @@ export interface SampleAPI {
   test_status: string | null;
   test_start: string | null;
   test_types: string[];
+  manufacture_date: string | null;
+  expiry_date: string | null;
+  storage_instructions: string | null;
   due_date: string | null;
   test_duration: string | null;
   out_of_spec: boolean | null;
@@ -77,6 +80,9 @@ export interface NewSample {
   test_types: string[];
   totalBottles?: number;
   temperature?: string[];
+  manufacture_date?: string | null;
+  expiry_date?: string | null;
+  storage_instructions?: string | null;
   notes?: string;
 }
 

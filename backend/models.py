@@ -75,6 +75,13 @@ class Sample(Base):
         back_populates="sample",
         order_by="AuditEvent.created_at.desc(),AuditEvent.id.desc()",
     )
+    manufacture_date = Column(Date, nullable=True)
+    expiry_date = Column(Date, nullable=True)
+    storage_instructions = Column(Text, nullable=True)
+
+    certificates = relationship(
+        "Certificate", back_populates="sample", order_by="Certificate.revision"
+    )
 
 
 # ---------------------
@@ -195,3 +202,20 @@ class User(Base):
 
     scientist = relationship("Scientist")
     lab_tech = relationship("LabTech")
+
+
+class Certificate(Base):
+    __tablename__ = "certificates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sample_id = Column(Integer, ForeignKey("samples.id"), nullable=False)
+    number = Column(String, unique=True, nullable=False)
+    revision = Column(Integer, nullable=False, default=0)
+    status = Column(String, nullable=False, default="issued")
+    issued_at = Column(DateTime, server_default=func.now(), nullable=False)
+    issued_by_id = Column(Integer, ForeignKey("lab_techs.id"), nullable=False)
+    reason = Column(Text, nullable=True)
+    snapshot = Column(JSON, nullable=False)
+
+    sample = relationship("Sample", back_populates="certificates")
+    issued_by = relationship("LabTech")
